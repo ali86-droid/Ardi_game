@@ -1,0 +1,22 @@
+{
+  "name": "ardi-floor-game",
+  "version": "1.0.0",
+  "description": "Online multiplayer territory trivia game (Arabic + English)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "simulate": "node test/simulate.js 5 choices && node test/simulate.js 7 typed && node test/simulate.js 2 choices"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.22.3",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}
