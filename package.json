@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
+    "test": "node test/reconnect.js && npm run simulate",
     "simulate": "node test/simulate.js 5 choices && node test/simulate.js 7 typed && node test/simulate.js 2 choices"
   },
   "author": "",

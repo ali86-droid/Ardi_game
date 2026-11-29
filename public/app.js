@@ -437,7 +437,7 @@
 
   function updateDuel(g) {
     const d = g.duel;
-    const mine = d.active === meId();
+    const mine = d.active === meId() && !d.pause;
     const participant = meId() === d.attackerId || meId() === d.defenderId;
     const live = g.phase === 'duel';
     overlayRoot.querySelectorAll('.clock').forEach((el) => {
@@ -446,11 +446,13 @@
     });
     const turn = $('#turn');
     const activeP = player(d.active);
-    if (g.phase === 'duel-ready') { turn.className = 'turn-banner theirs'; turn.textContent = t('getReady'); }
+    if (g.phase === 'duel' && d.pause) { turn.className = 'turn-banner theirs'; turn.dataset.paused = '1'; turn.textContent = t('waitReconnect', { name: player(d.pause.pid)?.name || '', s: Math.ceil(d.pause.remaining / 1000) }); }
+    else if (g.phase === 'duel-ready') { turn.className = 'turn-banner theirs'; turn.textContent = t('getReady'); }
     else if (g.phase === 'duel') {
       turn.className = 'turn-banner ' + (mine ? 'mine' : 'theirs');
       turn.textContent = mine ? t('yourTurn') : t('theirTurn', { name: activeP?.name || '' });
     } else { turn.className = 'turn-banner'; turn.textContent = ''; }
+    if (!(g.phase === 'duel' && d.pause)) delete turn.dataset.paused;
     turn.hidden = !turn.textContent;
 
     const qcard = $('#qcard');
@@ -522,12 +524,14 @@
       overlayRoot.querySelectorAll('.clock').forEach((el) => {
         const pid = el.dataset.pid;
         let ms = d.clocks[pid];
-        if (g.phase === 'duel' && d.active === pid) ms -= elapsed;
+        if (g.phase === 'duel' && d.active === pid && !d.pause) ms -= elapsed;
         ms = Math.max(0, ms);
         el.querySelector('.time').textContent = (ms / 1000).toFixed(ms < 10000 ? 1 : 0);
         el.classList.toggle('low', ms < 10000);
       });
       const cd = $('#cd');
+      const pz = $('#turn[data-paused]');
+      if (pz && d.pause) pz.textContent = t('waitReconnect', { name: player(d.pause.pid)?.name || '', s: Math.ceil(Math.max(0, d.pause.remaining - elapsed) / 1000) });
       if (cd && g.phase === 'duel-ready') cd.textContent = Math.max(1, Math.ceil(serverRemaining(g.deadline) / 1000));
     }
     const ct = $('#choose-timer');

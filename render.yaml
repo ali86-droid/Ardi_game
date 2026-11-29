@@ -1,0 +1,16 @@
+# Render Blueprint: one free web service running the game server.
+services:
+  - type: web
+    name: ardi-game
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Seconds a player who drops out of a duel has to come back (milliseconds).
+      - key: FLOOR_RECONNECT_MS
+        value: "30000"

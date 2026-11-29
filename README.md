@@ -32,7 +32,7 @@ Requires Node 18+.
 | Spectating for eliminated players, emoji reactions, rematch | Done |
 | Reconnect after a dropped connection (token saved on the device) | Done |
 | Host leaves: host role passes to the next connected player | Done |
-| Disconnect mid-duel: the absent player's clock keeps running (natural forfeit) | Done |
+| Disconnect mid-duel: the duel pauses for 30 seconds; back in time resumes it, otherwise a forfeit | Done |
 | Arabic RTL + English, colorblind-safe palette, keyboard focus, reduced motion | Done |
 | Country-shaped maps, audio categories, accounts, public matchmaking, Gulf Cup mode | Next releases |
 
@@ -63,10 +63,10 @@ The server is authoritative: answers never reach the client, and clocks are comp
 ## Tests
 
 ```bash
-npm run simulate
+npm test
 ```
 
-Runs complete games with 5 bots (multiple choice), 7 bots (typed answers) and 2 bots, and checks the lobby rules, full-game rule, territory transfer, single winner, rematch and reconnect tokens.
+Checks the reconnect window (pause, resume, forfeit), then runs complete games with 5 bots (multiple choice), 7 bots (typed answers) and 2 bots, and checks the lobby rules, full-game rule, territory transfer, single winner, rematch and reconnect tokens.
 
 ## Adding questions
 
@@ -82,9 +82,27 @@ If you leave out the wrong answers, three are drawn from the other answers in th
 
 The seed bank has about 270 questions plus unlimited Quick Math. A duel uses roughly 5 to 20 questions, so each category needs a few hundred before launch.
 
-## Deploying
+## Settings you can change
 
-Any Node host with WebSocket support works (Render, Railway, Fly.io, a VPS). Set `PORT` if the host requires it, and run `npm start`.
+| Setting | Where | Default |
+|---|---|---|
+| Reconnect window during a duel | `FLOOR_RECONNECT_MS` env var (also in `render.yaml`) | 30000 (30 s) |
+| Time to pick a target | `FLOOR_CHOOSE_MS` env var | 30000 |
+| Wrong-choice and skip penalties | `T` at the top of `server/game.js` | 2 s / 3 s |
+
+Ties: with chess-style clocks only one clock can be running, so a duel always has a loser and no tie-break is needed.
+
+## Deploying on Render
+
+The repo includes `render.yaml`, so Render sets everything up:
+
+1. Sign in at dashboard.render.com with GitHub.
+2. New → Blueprint → pick this repository → Apply.
+3. When it shows "Live", open the `onrender.com` link and share it.
+
+Every push to `main` redeploys automatically. On the free plan the server sleeps after 15 minutes without visitors and takes about a minute to wake, and games in progress are lost when it sleeps or redeploys. A paid instance stays awake.
+
+Any other Node host with WebSocket support also works: set `PORT` if needed and run `npm start`.
 
 Games are kept in memory, so run a single instance. To scale out later, move room state to Redis and use the Socket.IO Redis adapter.
 

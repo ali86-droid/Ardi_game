@@ -3,7 +3,7 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
-const { Game } = require('./game');
+const { Game, T } = require('./game');
 const { catalog } = require('./bank');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -116,7 +116,7 @@ io.on('connection', (socket) => {
     g.setConnected(pid, false);
     // In the lobby, free the seat if they don't come back soon.
     if (g.phase === 'lobby') {
-      setTimeout(() => { const p = g.players.get(pid); if (p && !p.connected && g.phase === 'lobby') g.removePlayer(pid); }, 15000);
+      setTimeout(() => { const p = g.players.get(pid); if (p && !p.connected && g.phase === 'lobby') g.removePlayer(pid); }, T.reconnectGrace);
     }
   });
 });

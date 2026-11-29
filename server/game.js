@@ -8,6 +8,8 @@ const T = {
   choose: Number(process.env.FLOOR_CHOOSE_MS || 30000),
   ready: Number(process.env.FLOOR_READY_MS || 3000),
   result: Number(process.env.FLOOR_RESULT_MS || 4500),
+  // How long a player who drops out of a duel has to come back before forfeiting.
+  reconnectGrace: Number(process.env.FLOOR_RECONNECT_MS || 30000),
   wrongPenalty: 2000,
   skipPenalty: 3000,
 };
@@ -104,6 +106,7 @@ class Game {
     if (!p) return;
     p.connected = connected;
     if (!connected && this.hostId === id) this.passHost();
+    this.updatePause(id, connected);
     this.changed();
   }
 
@@ -168,8 +171,7 @@ class Game {
 
   toChoosing() {
     this.phase = 'choosing';
-    const away = !this.players.get(this.challengerId)?.connected;
-    this.schedule(away ? 3000 : T.choose, () => {
+    this.schedule(T.choose, () => {
       // Time ran out: pick a random neighbor for the challenger.
       const targets = this.targetsFor(this.challengerId);
       if (targets.length) this.attack(this.challengerId, targets[Math.floor(Math.random() * targets.length)], true);
@@ -236,6 +238,8 @@ class Game {
     this.nextQuestion();
     this.duel.turnStartedAt = Date.now();
     this.clearTimer();
+    const d = this.duel;
+    for (const pid of [d.attackerId, d.defenderId]) if (!this.players.get(pid).connected) { this.updatePause(pid, false); break; }
     this.tick = setInterval(() => this.checkClock(), 100);
     this.changed();
   }
@@ -249,7 +253,7 @@ class Game {
   remaining(pid, now = Date.now()) {
     const d = this.duel;
     let ms = d.clocks[pid];
-    if (this.phase === 'duel' && d.active === pid && d.turnStartedAt) ms -= now - d.turnStartedAt;
+    if (this.phase === 'duel' && d.active === pid && d.turnStartedAt && !d.pause) ms -= now - d.turnStartedAt;
     return Math.max(0, ms);
   }
 
@@ -261,9 +265,25 @@ class Game {
     if (switchTurn) d.active = d.active === d.attackerId ? d.defenderId : d.attackerId;
   }
 
+  // A duelist dropped out: freeze both clocks and give them T.reconnectGrace to return.
+  updatePause(pid, connected) {
+    const d = this.duel;
+    if (this.phase !== 'duel' || !d || (pid !== d.attackerId && pid !== d.defenderId)) return;
+    const now = Date.now();
+    if (!connected && !d.pause) {
+      this.settle(false);
+      d.pause = { pid, until: now + T.reconnectGrace };
+    } else if (connected && d.pause?.pid === pid) {
+      const other = pid === d.attackerId ? d.defenderId : d.attackerId;
+      d.pause = this.players.get(other).connected ? null : { pid: other, until: now + T.reconnectGrace };
+      d.turnStartedAt = now;
+    }
+  }
+
   answer(pid, { choice, text }) {
     const d = this.duel;
     if (this.phase !== 'duel' || !d || pid !== d.active) throw err('turn');
+    if (d.pause) throw err('paused');
     const q = d.question;
     let correct = false;
     if (typeof choice === 'number') {
@@ -289,6 +309,7 @@ class Game {
   skip(pid) {
     const d = this.duel;
     if (this.phase !== 'duel' || !d || pid !== d.active) throw err('turn');
+    if (d.pause) throw err('paused');
     d.flash = { kind: 'skip', by: pid, answer: d.question.answer, at: Date.now() };
     this.settle(false);
     d.clocks[pid] = Math.max(0, d.clocks[pid] - T.skipPenalty);
@@ -299,6 +320,14 @@ class Game {
   checkClock() {
     const d = this.duel;
     if (this.phase !== 'duel' || !d) return false;
+    if (d.pause) {
+      if (Date.now() < d.pause.until) return false;
+      const gone = d.pause.pid;
+      d.pause = null;
+      this.addLog('forfeit', { who: gone });
+      this.endDuel(gone === d.attackerId ? d.defenderId : d.attackerId, gone);
+      return true;
+    }
     if (this.remaining(d.active) > 0) return false;
     this.settle(false);
     this.endDuel(d.active === d.attackerId ? d.defenderId : d.attackerId, d.active);
@@ -377,7 +406,8 @@ class Game {
       targets: this.phase === 'choosing' ? this.targetsFor(this.challengerId) : [],
       duel: d && {
         attackerId: d.attackerId, defenderId: d.defenderId, tileIdx: d.tileIdx, category: d.category,
-        active: d.active, qn: d.qn, flash: d.flash, winnerId: d.winnerId, loserId: d.loserId, revealed: d.revealed || null,
+        active: d.active, qn: d.qn,
+        pause: d.pause ? { pid: d.pause.pid, remaining: Math.max(0, d.pause.until - Date.now()) } : null, flash: d.flash, winnerId: d.winnerId, loserId: d.loserId, revealed: d.revealed || null,
         clocks: { [d.attackerId]: this.remaining(d.attackerId), [d.defenderId]: this.remaining(d.defenderId) },
         question: d.question && this.phase === 'duel' ? {
           ...d.question.pub,
@@ -395,4 +425,4 @@ class Game {
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.round(n)));
 const err = (code) => Object.assign(new Error(code), { code });
 
-module.exports = { Game, gridFor, MIN_PLAYERS, MAX_PLAYERS };
+module.exports = { Game, T, gridFor, MIN_PLAYERS, MAX_PLAYERS };
