@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#050b2e"/><rect x="4" y="4" width="11" height="11" rx="2" fill="#1F4BFF"/><rect x="17" y="4" width="11" height="11" rx="2" fill="#FFC83D"/><rect x="4" y="17" width="11" height="11" rx="2" fill="#19C2B0"/><rect x="17" y="17" width="11" height="11" rx="2" fill="#8B5CF6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1d66"/><stop offset="1" stop-color="#030720"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FD8FF"/><stop offset="1" stop-color="#2F6BFF"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE07A"/><stop offset="1" stop-color="#FF9F1C"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+    <filter id="fr" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.5"/></filter>
+    <filter id="gl" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+    <clipPath id="c"><rect x="9" y="22" width="36" height="33" rx="9"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <circle cx="40" cy="24" r="15" fill="url(#gold)" filter="url(#gl)" opacity=".6"/>
+  <circle cx="40" cy="24" r="15" fill="url(#gold)"/>
+  <g clip-path="url(#c)"><circle cx="40" cy="24" r="15" fill="url(#gold)" filter="url(#fr)"/></g>
+  <rect x="9" y="22" width="36" height="33" rx="9" fill="url(#glass)" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>
+  <g transform="translate(15 26.5) scale(1)" stroke="#fff" stroke-width="2" fill="none">
+    <rect x="0" y="0" width="10" height="10" rx="2.6"/><rect x="13" y="0" width="10" height="10" rx="2.6" fill="#fff"/>
+    <rect x="0" y="13" width="10" height="10" rx="2.6" fill="#fff"/><rect x="13" y="13" width="10" height="10" rx="2.6"/>
+  </g>
+</svg>

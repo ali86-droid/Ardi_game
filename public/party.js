@@ -2,7 +2,7 @@
    Plain JS on top of the helpers app.js exposes as window.Ardi. */
 (() => {
   const A = window.Ardi;
-  const { S, t, L, esc, emit, socket, toast, announce, topbar, reactBar, store, cat, player, meId, isHost, serverRemaining, $ } = A;
+  const { ico, S, t, L, esc, emit, socket, toast, announce, topbar, reactBar, store, cat, player, meId, isHost, serverRemaining, $ } = A;
   const app = $('#app');
 
   // ---------- strings ----------
@@ -180,7 +180,7 @@
         ${groups.filter(([, list]) => list.length).map(([k, list]) => `
           <div class="row between"><h3 class="muted">${t(k)}</h3><button class="btn-ghost small" data-act="p-call" data-ids="${list.map((x) => x.id).join(',')}" data-key="call-${k}">${t('selectAll')}</button></div>
           <div class="pack-grid">${list.map((x) => `<button class="pack" data-act="p-ccat" data-id="${x.id}" data-key="cc-${x.id}" aria-pressed="${sel.has(x.id)}">
-            <span class="ico" aria-hidden="true">${x.icon}</span><span class="nm">${esc(L(x.name))}</span><span class="meta">${x.size}</span></button>`).join('')}</div>`).join('')}
+            <span class="ico" aria-hidden="true">${ico(x)}</span><span class="nm">${esc(L(x.name))}</span><span class="meta">${x.size}</span></button>`).join('')}</div>`).join('')}
       </div>`;
   }
 
@@ -269,7 +269,7 @@
     const c = cat(q.categoryId);
     const failed = q.audio && AudioEngine.failed.has(q.audio);
     const showClue = q.audio && (P.nosound || failed) && !onBoard();
-    const head = `<div class="q-cat"><span aria-hidden="true">${c?.icon || ''}</span> ${esc(L(c?.name))}</div>`;
+    const head = `<div class="q-cat"><span aria-hidden="true">${ico(c)}</span> ${esc(L(c?.name))}</div>`;
     let body = '';
     if (q.audio) {
       body = `<p class="q-text">${esc(L(q.text))}</p>
@@ -317,7 +317,7 @@
           <button class="bad" data-act="p-judge" data-c="0" data-key="j-no">✗ ${t('wrongBtn')}</button>
         </div>` : g.phase === 'answer' ? `<p class="muted">${t('answering', { name: esc(buzzer?.name || '') })}</p>` : ''}
       <div class="row wrap">
-        ${g.phase === 'listen' && !q?.hint && !s?.judge ? `<button data-act="p-hint" data-key="hint">💡 ${t('giveHint')}</button>` : ''}
+        ${g.phase === 'listen' && !q?.hint && !s?.judge ? `<button data-act="p-hint" data-key="hint">${ArdiIcons.svg('hint')} ${t('giveHint')}</button>` : ''}
         ${['listen', 'answer'].includes(g.phase) ? `<button class="btn-ghost" data-act="p-skip" data-key="skip">${t('skipQ')}</button>` : ''}
       </div>
     </section>`;
@@ -350,7 +350,7 @@
       const c = cat(g.question?.categoryId);
       main = `<div class="intro-card" aria-live="polite">
         <p class="muted">${t('roundN', { n: g.round, m: g.rounds })}</p>
-        <div class="intro-ico" aria-hidden="true">${c?.icon || '🎧'}</div>
+        <div class="intro-ico" aria-hidden="true">${ico(c) || ArdiIcons.svg('mode_party')}</div>
         <h1>${esc(L(c?.name))}</h1>
         <p class="muted">${t('getReady')}</p>
       </div>`;
@@ -413,7 +413,7 @@
           </div>
         </div>
       </div>
-      <a class="board-link" href="/?board=${esc(g.code)}" target="_blank" rel="noopener">📺 ${t('boardLink')}</a>
+      <a class="board-link" href="/?board=${esc(g.code)}" target="_blank" rel="noopener">${ArdiIcons.svg('tv')} ${t('boardLink')}</a>
       <div class="row wrap small">
         ${g.dj ? `<span class="badge badge-accent">🎧 ${t('modeDj')}</span>` : ''}
         <span class="badge">${g.teams.length ? t('teamsN', { n: g.teams.length }) : t('solo')}</span>
@@ -447,7 +447,7 @@
   function soundSettings(g) {
     if (g.dj) return '';
     return `<details class="card sound-set">
-      <summary>🔊 ${t('soundHere')}</summary>
+      <summary>${ArdiIcons.svg('sound')} ${t('soundHere')}</summary>
       <div class="stack-sm" style="margin-top:8px">
         <div class="chips" role="group" aria-label="${esc(t('soundHere'))}">
           ${['auto', 'on', 'off'].map((m) => `<button class="chip" data-act="p-sound" data-m="${m}" data-key="snd-${m}" aria-pressed="${P.sound === m}">${t('sound' + m[0].toUpperCase() + m.slice(1))}</button>`).join('')}
@@ -481,7 +481,7 @@
       ${scoreStrip(g, true)}
       ${best?.best ? `<p class="center small">🔥 ${t('bestStreak')}: <strong>${esc(best.name)}</strong> (${best.best})</p>` : ''}
       ${credits.length ? `<p class="small muted">${t('credit')}: ${credits.map(esc).join(' · ')}</p>` : ''}
-      ${big ? '' : `<button class="btn-block" data-act="p-shareres" data-key="shareres">📣 ${t('shareResult')}</button>
+      ${big ? '' : `<button class="btn-block" data-act="p-shareres" data-key="shareres">${ArdiIcons.svg('share')} ${t('shareResult')}</button>
         ${isHost() ? `<button class="btn-primary btn-block btn-lg" data-act="rematch" data-key="rematch">${t('rematch')}</button>` : ''}
         <button class="btn-block" data-act="leave" data-key="home">${t('home')}</button>`}
     </div>`;
@@ -510,7 +510,7 @@
     let center = '';
     if (g.phase === 'intro') {
       const c = cat(g.question?.categoryId);
-      center = `<div class="intro-card big"><p class="muted">${t('roundN', { n: g.round, m: g.rounds })}</p><div class="intro-ico">${c?.icon || ''}</div><h1>${esc(L(c?.name))}</h1></div>`;
+      center = `<div class="intro-card big"><p class="muted">${t('roundN', { n: g.round, m: g.rounds })}</p><div class="intro-ico" aria-hidden="true">${ico(c)}</div><h1>${esc(L(c?.name))}</h1></div>`;
     } else if (g.phase === 'reveal') center = revealCard(g);
     else {
       const b = player(g.buzzer);

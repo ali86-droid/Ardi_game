@@ -67,7 +67,8 @@
     if (!deadline || !S.game) return 0;
     return Math.max(0, deadline - S.game.serverNow - (Date.now() - S.receivedAt));
   };
-  const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="13" height="13" rx="3" fill="#1F4BFF"/><rect x="17" y="2" width="13" height="13" rx="3" fill="#FFC83D"/><rect x="2" y="17" width="13" height="13" rx="3" fill="#19C2B0"/><rect x="17" y="17" width="13" height="13" rx="3" fill="#8B5CF6"/></svg>`;
+  const logo = ArdiIcons.svg('logo');
+  const ico = (c) => (c ? ArdiIcons.svg(c.id, { emoji: c.icon }) : '');
 
   function topbar(extra = '') {
     return `<header class="topbar">
@@ -224,9 +225,9 @@
         <div>
           <label id="lbl-gm">${t('gameMode')}</label>
           <div class="mode-grid" role="group" aria-labelledby="lbl-gm">
-            <button class="mode-card" data-act="gmode" data-m="party" data-key="gm-party" aria-pressed="${c.mode === 'party' && !c.dj}"><span class="mc-ico">🎧</span><span class="mc-nm">${t('modeParty')}</span><span class="mc-sub">${t('modePartySub')}</span></button>
-            <button class="mode-card" data-act="gmode" data-m="dj" data-key="gm-dj" aria-pressed="${c.mode === 'party' && !!c.dj}"><span class="mc-ico">🎤</span><span class="mc-nm">${t('modeDj')}</span><span class="mc-sub">${t('modeDjSub')}</span></button>
-            <button class="mode-card" data-act="gmode" data-m="floor" data-key="gm-floor" aria-pressed="${c.mode === 'floor'}"><span class="mc-ico">🗺️</span><span class="mc-nm">${t('modeFloor')}</span><span class="mc-sub">${t('modeFloorSub')}</span></button>
+            <button class="mode-card" data-act="gmode" data-m="party" data-key="gm-party" aria-pressed="${c.mode === 'party' && !c.dj}"><span class="mc-ico">${ArdiIcons.svg('mode_party')}</span><span class="mc-nm">${t('modeParty')}</span><span class="mc-sub">${t('modePartySub')}</span></button>
+            <button class="mode-card" data-act="gmode" data-m="dj" data-key="gm-dj" aria-pressed="${c.mode === 'party' && !!c.dj}"><span class="mc-ico">${ArdiIcons.svg('mode_dj')}</span><span class="mc-nm">${t('modeDj')}</span><span class="mc-sub">${t('modeDjSub')}</span></button>
+            <button class="mode-card" data-act="gmode" data-m="floor" data-key="gm-floor" aria-pressed="${c.mode === 'floor'}"><span class="mc-ico">${ArdiIcons.svg('mode_floor')}</span><span class="mc-nm">${t('modeFloor')}</span><span class="mc-sub">${t('modeFloorSub')}</span></button>
           </div>
         </div>
         ${c.mode === 'party' ? window.ArdiParty.createFields(c) : `
@@ -274,7 +275,7 @@
       const other = takenBy(c.id);
       const blocked = other && g.settings.uniqueCategories;
       return `<button class="cat" data-act="pick" data-id="${c.id}" data-key="cat-${c.id}" aria-pressed="${me?.category === c.id}" ${blocked ? 'disabled' : ''}>
-        <span class="ico" aria-hidden="true">${c.icon}</span>
+        <span class="ico" aria-hidden="true">${ico(c)}</span>
         <span class="nm">${esc(L(c.name))}</span>
         <span class="meta">${other ? `${t('takenBy')} ${esc(other.name)}` : `${t(c.type === 'image' ? 'typeImage' : 'typeText')} · ${c.size} ${t('questionsN')}`}</span>
       </button>`;
@@ -308,7 +309,7 @@
           ${g.players.map((p) => `<li class="seat">
             <span class="dot" style="background:${p.color}"></span>
             <span class="grow"><strong>${esc(p.name)}</strong> ${p.id === meId() ? `<span class="muted small">(${t('you')})</span>` : ''}
-              <br><span class="small muted">${p.category ? `${cat(p.category)?.icon} ${esc(L(cat(p.category)?.name))}` : '…'}</span></span>
+              <br><span class="small muted">${p.category ? `${ico(cat(p.category))} ${esc(L(cat(p.category)?.name))}` : '…'}</span></span>
             ${p.id === g.hostId ? `<span class="badge badge-accent">${t('host')}</span>` : ''}
             ${!p.connected ? `<span class="badge">${t('away')}</span>` : ''}
           </li>`).join('')}
@@ -356,7 +357,7 @@
         return `<button class="${cls}" style="--c:${owner?.color};--i:${tile.idx}" data-owner="${tile.owner}" data-key="tile-${tile.idx}"
           ${isTarget ? `data-act="attack" data-idx="${tile.idx}"` : 'tabindex="-1" aria-disabled="true"'} aria-label="${esc(label)}">
           <span class="t-cat">${esc(L(c?.name) || '')}</span>
-          <span class="t-ico" aria-hidden="true">${c?.icon || ''}</span>
+          <span class="t-ico" aria-hidden="true">${ico(c)}</span>
           <span class="t-owner"><span class="token" aria-hidden="true">${esc(initial(owner?.name))}</span><span class="t-name">${esc(owner?.name || '')}</span></span>
         </button>`;
       }).join('')}
@@ -435,7 +436,7 @@
             <div class="vs-half vs-a"><span class="vs-role">${t('challenger')}</span><span class="vs-name">${esc(A.name)}</span></div>
             <div class="vs-half vs-d"><span class="vs-role">${t('defender')}</span><span class="vs-name">${esc(D.name)}</span></div>
             <div class="vs-word">VS</div>
-            <div class="vs-cat"><span>${c?.icon}</span> ${esc(L(c?.name))}</div>
+            <div class="vs-cat"><span>${ico(c)}</span> ${esc(L(c?.name))}</div>
             <div class="vs-count" id="cd">3</div>
           </div>
           <div class="split">
@@ -443,7 +444,7 @@
             <div class="clock side-d" data-pid="${D.id}"><span class="role">${t('defender')}</span><div class="time">--</div><div class="who"><span class="token" style="--c:${D.color}">${esc(initial(D.name))}</span><span>${esc(D.name)}</span></div></div>
             <div class="vs-badge" aria-hidden="true">VS</div>
           </div>
-          <div class="cat-banner"><span aria-hidden="true">${c?.icon}</span> ${esc(L(c?.name))}</div>
+          <div class="cat-banner"><span aria-hidden="true">${ico(c)}</span> ${esc(L(c?.name))}</div>
           <div class="turn-banner" id="turn"></div>
           <div class="card q-card" id="qcard"></div>
           <div id="answers"></div>
@@ -587,6 +588,7 @@
     S.session = { code: res.code, playerId: res.playerId, token: res.token };
     store.set('session', S.session);
     history.replaceState(null, '', '/?code=' + res.code);
+    render(); // the first state can arrive before we know our own id
   }
   const inviteUrl = () => `${location.origin}/?code=${S.game.code}`;
 
@@ -646,7 +648,7 @@
   });
 
   // Shared helpers for party.js
-  window.Ardi = { S, t, L, esc, emit, socket, toast, announce, topbar, reactBar, store, render, cat, player, meId, isHost,
+  window.Ardi = { ico, S, t, L, esc, emit, socket, toast, announce, topbar, reactBar, store, render, cat, player, meId, isHost,
     serverRemaining, inviteUrl: () => `${location.origin}/?code=${S.game?.code}`, $ };
 
   // ---------- boot ----------
