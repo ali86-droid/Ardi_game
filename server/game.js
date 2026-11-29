@@ -1,7 +1,7 @@
 // Authoritative game logic. One Game instance per room. The server calls
 // methods in response to socket events and broadcasts `publicState()`.
 const crypto = require('crypto');
-const { Deck, isMatch, byId, shuffle, regions } = require('./bank');
+const { Deck, isMatch, getCategory, shuffle, regions } = require('./bank');
 
 const T = {
   spin: Number(process.env.FLOOR_SPIN_MS || 2600),
@@ -64,8 +64,8 @@ class Game {
 
   // ---------- Lobby ----------
   allowedCategory(catId) {
-    const c = byId[catId];
-    return !!c && (c.region === null || c.region === this.region);
+    const c = getCategory(catId);
+    return !!c && c.type !== 'audio' && c.type !== 'dj' && (c.region === null || c.region === this.region);
   }
 
   addPlayer(name) {

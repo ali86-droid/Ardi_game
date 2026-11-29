@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Ardi Content Studio</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    main { max-width: 1100px; }
+    .ar { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s2); }
+    .stat { padding: var(--s3); border-radius: 12px; background: rgba(7, 18, 64, .6); border: 1px solid var(--line); }
+    .stat b { display: block; font-size: 26px; font-weight: 900; }
+    .stat.warn { border-color: var(--gold); } .stat.bad { border-color: var(--bad); }
+    .warnbox { padding: var(--s3); border-radius: 12px; border: 1px solid var(--gold); background: rgba(255, 200, 61, .1); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: start; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 700; position: sticky; top: 0; background: var(--stage-1); }
+    .tbl-wrap { overflow-x: auto; max-height: 60vh; }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; border: 1px solid var(--line); white-space: nowrap; }
+    .pill.approved { border-color: var(--good); color: var(--good); } .pill.pending, .pill.draft { border-color: var(--gold); color: var(--gold); }
+    .pill.rejected, .pill.expired { border-color: var(--bad); color: var(--bad); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s3); }
+    @media (max-width: 640px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+    select, textarea, input[type=date], input[type=url], input[type=password] { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: rgba(3, 7, 32, .6); color: var(--text); font: inherit; }
+    textarea { min-height: 120px; font-family: ui-monospace, monospace; font-size: 13px; }
+    fieldset { border: 1px solid var(--line); border-radius: 14px; padding: var(--s4); margin: 0; display: flex; flex-direction: column; gap: var(--s3); }
+    legend { font-weight: 900; padding: 0 6px; }
+    .checks { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+    .checks label { display: flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; margin: 0; }
+    .checks input { width: 18px; height: 18px; accent-color: var(--gold); }
+    .err { color: var(--bad); font-weight: 700; min-height: 1.5em; }
+    .tabs { display: flex; gap: var(--s2); flex-wrap: wrap; }
+    .tabs button[aria-selected="true"] { background: var(--cyan); color: #00222b; border-color: transparent; }
+    .tabs button[aria-selected="true"] .ar { color: #00313d; }
+    audio { width: 100%; }
+  </style>
+</head>
+<body>
+<main id="admin">
+  <header class="topbar"><div class="brand">🎛️ <span>Ardi Content Studio</span> <span class="ar">استوديو المحتوى</span></div></header>
+
+  <section id="login" class="card stack" style="max-width:420px">
+    <h2>Sign in <span class="ar">تسجيل الدخول</span></h2>
+    <div><label for="pw">Admin password</label><input type="password" id="pw" autocomplete="current-password" /></div>
+    <p class="err" id="login-err" aria-live="polite"></p>
+    <button class="btn-primary" id="login-btn">Sign in</button>
+    <p class="small muted">The studio is off until the server has an ADMIN_PASSWORD environment variable.</p>
+  </section>
+
+  <div id="studio" class="stack" hidden>
+    <section class="stack-sm" aria-labelledby="h-ov">
+      <h2 id="h-ov">Overview <span class="ar">نظرة عامة</span></h2>
+      <div class="stats" id="stats"></div>
+      <div id="persist"></div>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="list" aria-selected="true">Questions <span class="ar">الأسئلة</span></button>
+      <button role="tab" data-tab="edit" aria-selected="false">Add question <span class="ar">إضافة</span></button>
+      <button role="tab" data-tab="import" aria-selected="false">Bulk import <span class="ar">استيراد</span></button>
+      <button role="tab" data-tab="cat" aria-selected="false">New category <span class="ar">فئة جديدة</span></button>
+    </div>
+
+    <section id="tab-list" class="card stack-sm">
+      <div class="grid3">
+        <div><label for="f-cat">Category</label><select id="f-cat"><option value="">All</option></select></div>
+        <div><label for="f-status">Status</label><select id="f-status"><option value="">Custom + built-in</option><option value="draft">Drafts only</option></select></div>
+        <div><label for="f-rights">Copyright</label><select id="f-rights"><option value="">Any</option><option>pending</option><option>approved</option><option>rejected</option><option>expired</option></select></div>
+      </div>
+      <div class="tbl-wrap"><table><thead><tr><th>Category</th><th>Question</th><th>Answer</th><th>Media</th><th>Status</th><th>Copyright</th><th>Expires</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+
+    <section id="tab-edit" class="card" hidden>
+      <form id="qform" class="stack">
+        <input type="hidden" id="q-id" />
+        <div class="grid2">
+          <div><label for="q-cat">Category <span class="ar">الفئة</span></label><select id="q-cat" required></select></div>
+          <div><label for="q-diff">Difficulty</label><select id="q-diff"><option value="1">Easy</option><option value="2" selected>Medium</option><option value="3">Hard</option></select></div>
+          <div><label for="q-qen">Question (English)</label><input type="text" id="q-qen" /></div>
+          <div><label for="q-qar">السؤال (عربي)</label><input type="text" id="q-qar" dir="rtl" /></div>
+          <div><label for="q-aen">Answer (English)</label><input type="text" id="q-aen" /></div>
+          <div><label for="q-aar">الإجابة (عربي)</label><input type="text" id="q-aar" dir="rtl" /></div>
+          <div><label for="q-w">Wrong choices, one per line as "English | عربي" (optional)</label><textarea id="q-w" style="min-height:90px"></textarea></div>
+          <div><label for="q-alt">Other accepted answers, comma separated</label><textarea id="q-alt" style="min-height:90px"></textarea></div>
+          <div><label for="q-cen">Text clue (English), for playing without sound</label><input type="text" id="q-cen" /></div>
+          <div><label for="q-car">تلميح مكتوب (عربي)</label><input type="text" id="q-car" dir="rtl" /></div>
+        </div>
+        <fieldset>
+          <legend>Media <span class="ar">الوسائط</span></legend>
+          <div class="grid2">
+            <div><label for="q-audio-file">Audio (mp3, m4a, ogg, wav · up to 8 MB)</label><input type="file" id="q-audio-file" accept="audio/*" /><input type="hidden" id="q-audio" /><div id="audio-prev"></div></div>
+            <div><label for="q-img-file">Image (png, jpg, webp)</label><input type="file" id="q-img-file" accept="image/*" /><input type="hidden" id="q-img" /><div id="img-prev"></div></div>
+          </div>
+          <div class="checks"><label><input type="checkbox" id="q-mod" /> This clip is modified (reversed, sped up, mashed up)</label></div>
+        </fieldset>
+        <fieldset>
+          <legend>Copyright <span class="ar">حقوق النشر</span></legend>
+          <div class="grid3">
+            <div><label for="l-type">License type</label><select id="l-type">
+              <option value="">Choose…</option><option value="original">Original (we made it)</option><option value="cc0">CC0</option><option value="public-domain">Public domain</option>
+              <option value="cc-by">CC BY</option><option value="cc-by-sa">CC BY-SA</option><option value="artist-permission">Written permission from artist</option><option value="commercial-license">Commercial license</option></select></div>
+            <div><label for="l-owner">Copyright owner</label><input type="text" id="l-owner" /></div>
+            <div><label for="l-src">Source / original URL</label><input type="url" id="l-src" placeholder="https://freesound.org/…" /></div>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" id="l-comm" /> Commercial use allowed</label>
+            <label><input type="checkbox" id="l-modok" /> Modifications allowed</label>
+            <label><input type="checkbox" id="l-attreq" /> Attribution required</label>
+          </div>
+          <div><label for="l-attr">Attribution text (shown to players on the answer screen)</label><input type="text" id="l-attr" placeholder='"Doorbell" by Name, CC BY 4.0' /></div>
+          <div class="grid3">
+            <div><label for="l-exp">License expires</label><input type="date" id="l-exp" /></div>
+            <div><label for="l-proof-file">Proof of permission (PDF or image, kept private)</label><input type="file" id="l-proof-file" accept="application/pdf,image/*,text/plain" /><input type="hidden" id="l-proof" /><div id="proof-prev" class="small"></div></div>
+            <div><label for="l-status">Copyright approval</label><select id="l-status"><option>pending</option><option>approved</option><option>rejected</option><option>expired</option></select></div>
+          </div>
+          <div><label>Allowed regions (none ticked = everywhere)</label><div class="checks" id="l-regions"></div></div>
+          <div class="checks">
+            <label><input type="checkbox" id="l-music" /> This is music</label>
+            <label><input type="checkbox" id="l-comp" /> Composition rights cleared</label>
+            <label><input type="checkbox" id="l-rec" /> Sound recording rights cleared</label>
+          </div>
+          <div class="grid2">
+            <div><label for="l-artist">Artist name (ARDI Artists)</label><input type="text" id="l-artist" /></div>
+            <div><label for="l-artisturl">Artist link (official platform)</label><input type="url" id="l-artisturl" /></div>
+          </div>
+          <div><label for="l-notes">Notes</label><input type="text" id="l-notes" /></div>
+        </fieldset>
+        <div class="grid2">
+          <div><label for="q-status">Publish status</label><select id="q-status"><option value="draft">Draft (hidden)</option><option value="approved">Published</option></select></div>
+          <p class="small muted" style="align-self:end">Audio and images can only be published once the copyright approval is "approved" and the license has not expired. Expired items unpublish themselves.</p>
+        </div>
+        <p class="err" id="q-err" aria-live="polite"></p>
+        <div class="row"><button class="btn-primary" type="submit" id="q-save">Save question</button><button type="button" id="q-reset" class="btn-ghost">Clear form</button></div>
+      </form>
+    </section>
+
+    <section id="tab-import" class="card stack-sm" hidden>
+      <p class="small muted">Paste a JSON array. Each item: <code>{"categoryId":"a_life","q":["What is this?","ما هذا؟"],"a":["Doorbell","جرس الباب"],"audio":"/uploads/…","license":{"licenseType":"cc0","sourceUrl":"…"}}</code>. Everything imports as a draft.</p>
+      <textarea id="imp" aria-label="JSON to import"></textarea>
+      <p class="err" id="imp-err" aria-live="polite"></p>
+      <button class="btn-primary" id="imp-btn">Import drafts</button>
+    </section>
+
+    <section id="tab-cat" class="card stack-sm" hidden>
+      <div class="grid3">
+        <div><label for="c-id">ID (letters, numbers, _)</label><input type="text" id="c-id" /></div>
+        <div><label for="c-icon">Icon (emoji)</label><input type="text" id="c-icon" value="🎵" /></div>
+        <div><label for="c-type">Type</label><select id="c-type"><option value="audio">Audio</option><option value="text">Text</option><option value="image">Image</option><option value="music">Music (no audio)</option><option value="dj">DJ cards</option></select></div>
+        <div><label for="c-en">Name (English)</label><input type="text" id="c-en" /></div>
+        <div><label for="c-ar">الاسم (عربي)</label><input type="text" id="c-ar" dir="rtl" /></div>
+      </div>
+      <p class="small muted">A category shows up in the game once it has 4 published questions.</p>
+      <p class="err" id="c-err" aria-live="polite"></p>
+      <button class="btn-primary" id="c-btn">Create category</button>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ERR = {
+    auth: 'Wrong password.', disabled: 'The studio is off. Set ADMIN_PASSWORD on the server.', category: 'Pick a category.', question: 'Write the question.',
+    answer: 'Write the answer.', license: 'Media needs a license type.', rights: 'Set copyright approval to "approved" before publishing.',
+    expired: 'The license has expired, so it cannot be published.', modification: 'This license does not allow modified clips. Untick "modified" or get permission.',
+    attribution: 'This license needs attribution text.', musicRights: 'Music needs both composition and sound recording rights cleared.',
+    type: 'That file type is not allowed.', size: 'The file is empty or over 8 MB.', catid: 'That ID is taken or invalid.', bad: 'Something is wrong with the input.',
+  };
+  let key = sessionStorage.getItem('ardi-admin') || '';
+  let overview = null, rows = [];
+  async function api(method, url, body) {
+    const r = await fetch('/api/admin' + url, { method, headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'bad');
+    return j;
+  }
+  const msg = (e) => ERR[e.message] || e.message;
+
+  async function login() {
+    key = $('#pw').value || key;
+    try { overview = await api('GET', '/overview'); }
+    catch (e) { $('#login-err').textContent = msg(e); return; }
+    sessionStorage.setItem('ardi-admin', key);
+    $('#login').hidden = true; $('#studio').hidden = false;
+    paintOverview(); loadRows();
+  }
+  $('#login-btn').onclick = login;
+  $('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+  if (key) login();
+
+  function paintOverview() {
+    const s = overview.stats;
+    $('#stats').innerHTML = [
+      ['Built-in', s.builtIn], ['Custom', s.custom], ['Drafts', s.drafts], ['Published', s.approved],
+      ['Awaiting copyright review', s.rightsPending, s.rightsPending ? 'warn' : ''], ['Expiring in 30 days', s.expiringSoon, s.expiringSoon ? 'warn' : ''], ['Expired, unpublished', s.expired, s.expired ? 'bad' : ''],
+    ].map(([k, v, c]) => `<div class="stat ${c || ''}"><b>${v}</b><span class="small muted">${k}</span></div>`).join('');
+    $('#persist').innerHTML = s.persistent ? '' : '<p class="warnbox small">⚠️ Content is saved on the server\'s temporary disk. On Render\'s free plan it resets on every deploy. Attach a disk and set DATA_DIR before adding real content.</p>';
+    const opts = overview.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.icon)} ${esc(c.name[0])} · ${esc(c.name[1])} (${c.count})</option>`).join('');
+    const keep = $('#f-cat').value;
+    $('#f-cat').innerHTML = '<option value="">All</option>' + opts; $('#f-cat').value = keep;
+    $('#q-cat').innerHTML = opts;
+    $('#l-regions').innerHTML = overview.regions.map((r) => `<label><input type="checkbox" value="${esc(r.id)}" /> ${esc(r.flag)} ${esc(r.name[0])}</label>`).join('');
+  }
+
+  async function loadRows() {
+    const q = new URLSearchParams();
+    if ($('#f-cat').value) q.set('categoryId', $('#f-cat').value);
+    if ($('#f-status').value) q.set('status', $('#f-status').value);
+    rows = await api('GET', '/questions?' + q);
+    const rf = $('#f-rights').value;
+    const rs = (x) => (typeof x.license === 'string' ? (x.license === 'original' ? 'approved' : '') : x.license?.rightsStatus || '');
+    const shown = rows.filter((x) => !rf || rs(x) === rf).slice(0, 500);
+    $('#rows').innerHTML = shown.map((x) => {
+      const L = typeof x.license === 'object' ? x.license : { licenseType: x.license || '' };
+      const media = x.audio ? '🔊' : x.img ? '🖼️' : '—';
+      return `<tr><td>${esc(x.categoryId)}</td><td>${esc(x.q?.[0])}<br><span class="ar">${esc(x.q?.[1])}</span></td><td>${esc(x.a?.[0])}<br><span class="ar">${esc(x.a?.[1])}</span></td>
+        <td>${media}</td><td><span class="pill ${esc(x.status)}">${x.builtIn ? 'built-in' : esc(x.status)}</span></td>
+        <td>${x.audio || x.img ? `<span class="pill ${esc(rs(x))}">${esc(rs(x) || '—')}</span><br><span class="small muted">${esc(L.licenseType || '')}</span>` : '<span class="small muted">n/a</span>'}</td>
+        <td class="small">${esc(L.expiresAt || '')}</td>
+        <td>${x.builtIn ? '' : `<button class="btn-ghost small" data-edit="${esc(x.id)}">Edit</button><button class="btn-ghost small" data-del="${esc(x.id)}">Delete</button>`}</td></tr>`;
+    }).join('') || '<tr><td colspan="8" class="muted">No questions match these filters.</td></tr>';
+  }
+  ['#f-cat', '#f-status', '#f-rights'].forEach((s) => $(s).addEventListener('change', loadRows));
+  $('#rows').addEventListener('click', async (e) => {
+    const ed = e.target.dataset.edit, del = e.target.dataset.del;
+    if (ed) { fill(rows.find((x) => x.id === ed)); tab('edit'); }
+    if (del && confirm('Delete this question? This cannot be undone.')) { await api('DELETE', '/questions/' + del); refresh(); }
+  });
+
+  function tab(name) {
+    document.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
+    ['list', 'edit', 'import', 'cat'].forEach((n) => { $('#tab-' + n).hidden = n !== name; });
+  }
+  document.querySelectorAll('[role=tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
+
+  const split = (s) => s.split('|').map((x) => x.trim());
+  function fill(x = {}) {
+    const L = typeof x.license === 'object' ? x.license : {};
+    const set = (id, v) => { $(id).value = v ?? ''; };
+    const chk = (id, v) => { $(id).checked = !!v; };
+    set('#q-id', x.id); set('#q-cat', x.categoryId || $('#q-cat').value); set('#q-diff', x.difficulty || 2);
+    set('#q-qen', x.q?.[0]); set('#q-qar', x.q?.[1]); set('#q-aen', x.a?.[0]); set('#q-aar', x.a?.[1]);
+    set('#q-w', (x.w || []).map((p) => p.join(' | ')).join('\n')); set('#q-alt', (x.alt || []).join(', '));
+    set('#q-cen', x.clue?.[0]); set('#q-car', x.clue?.[1]); set('#q-audio', x.audio); set('#q-img', x.img); chk('#q-mod', x.modified);
+    set('#l-type', L.licenseType); set('#l-owner', L.owner); set('#l-src', L.sourceUrl); chk('#l-comm', L.commercialUse); chk('#l-modok', L.modification);
+    chk('#l-attreq', L.attributionRequired); set('#l-attr', L.attribution); set('#l-exp', L.expiresAt); set('#l-proof', L.proofUrl);
+    set('#l-status', L.rightsStatus || 'pending'); chk('#l-music', L.isMusic); chk('#l-comp', L.rightsComposition); chk('#l-rec', L.rightsRecording);
+    set('#l-artist', L.artistName); set('#l-artisturl', L.artistUrl); set('#l-notes', L.notes); set('#q-status', x.status || 'draft');
+    document.querySelectorAll('#l-regions input').forEach((i) => { i.checked = (L.regions || []).includes(i.value); });
+    ['#q-audio-file', '#q-img-file', '#l-proof-file'].forEach((s) => { $(s).value = ''; });
+    previews(); $('#q-err').textContent = '';
+  }
+  function previews() {
+    $('#audio-prev').innerHTML = $('#q-audio').value ? `<audio controls src="${esc($('#q-audio').value)}"></audio>` : '';
+    $('#img-prev').innerHTML = $('#q-img').value ? `<img src="${esc($('#q-img').value)}" alt="" style="max-width:160px;border-radius:8px" />` : '';
+    $('#proof-prev').innerHTML = $('#l-proof').value ? `<button type="button" class="btn-ghost small" id="proof-open">Open proof file</button>` : '';
+  }
+  $('#proof-prev').addEventListener('click', async (e) => {
+    if (e.target.id !== 'proof-open') return;
+    const r = await fetch($('#l-proof').value, { headers: { 'x-admin-key': key } });
+    if (r.ok) window.open(URL.createObjectURL(await r.blob()), '_blank');
+  });
+  async function upload(input, target, kind) {
+    const f = input.files[0]; if (!f) return;
+    const data = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(f); });
+    try { const r = await api('POST', '/upload', { type: f.type, data, kind }); $(target).value = r.url; previews(); }
+    catch (e) { $('#q-err').textContent = msg(e); input.value = ''; }
+  }
+  $('#q-audio-file').onchange = (e) => upload(e.target, '#q-audio');
+  $('#q-img-file').onchange = (e) => upload(e.target, '#q-img');
+  $('#l-proof-file').onchange = (e) => upload(e.target, '#l-proof', 'proof');
+  $('#q-reset').onclick = () => fill({});
+
+  $('#qform').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = (id) => $(id).value.trim();
+    const body = {
+      categoryId: v('#q-cat'), difficulty: Number(v('#q-diff')), q: [v('#q-qen'), v('#q-qar')], a: [v('#q-aen'), v('#q-aar')],
+      w: v('#q-w').split('\n').filter(Boolean).map(split), alt: v('#q-alt').split(',').map((s) => s.trim()).filter(Boolean),
+      clue: v('#q-cen') || v('#q-car') ? [v('#q-cen'), v('#q-car')] : null, audio: v('#q-audio') || null, img: v('#q-img') || null, modified: $('#q-mod').checked,
+      status: v('#q-status'),
+      license: {
+        licenseType: v('#l-type'), owner: v('#l-owner'), sourceUrl: v('#l-src'), commercialUse: $('#l-comm').checked, modification: $('#l-modok').checked,
+        attributionRequired: $('#l-attreq').checked, attribution: v('#l-attr'), expiresAt: v('#l-exp'), proofUrl: v('#l-proof'), rightsStatus: v('#l-status'),
+        regions: [...document.querySelectorAll('#l-regions input:checked')].map((i) => i.value),
+        isMusic: $('#l-music').checked, rightsComposition: $('#l-comp').checked, rightsRecording: $('#l-rec').checked,
+        artistName: v('#l-artist'), artistUrl: v('#l-artisturl'), notes: v('#l-notes'),
+      },
+    };
+    try {
+      const id = v('#q-id');
+      const saved = id ? await api('PUT', '/questions/' + id, body) : await api('POST', '/questions', body);
+      $('#q-id').value = saved.id;
+      $('#q-err').textContent = ''; $('#q-save').textContent = 'Saved ✓'; setTimeout(() => { $('#q-save').textContent = 'Save question'; }, 1500);
+      refresh();
+    } catch (err) { $('#q-err').textContent = msg(err); }
+  });
+
+  $('#imp-btn').onclick = async () => {
+    try {
+      const r = await api('POST', '/import', JSON.parse($('#imp').value || '[]'));
+      $('#imp-err').textContent = `Imported ${r.added} drafts.` + (r.errors.length ? ` Skipped rows: ${r.errors.map((x) => `${x.row} (${ERR[x.error] || x.error})`).join(', ')}` : '');
+      refresh();
+    } catch (e) { $('#imp-err').textContent = e instanceof SyntaxError ? 'That is not valid JSON.' : msg(e); }
+  };
+  $('#c-btn').onclick = async () => {
+    try {
+      await api('POST', '/categories', { id: $('#c-id').value, icon: $('#c-icon').value, type: $('#c-type').value, name: [$('#c-en').value, $('#c-ar').value] });
+      $('#c-err').textContent = 'Category created.'; refresh();
+    } catch (e) { $('#c-err').textContent = msg(e); }
+  };
+  async function refresh() { overview = await api('GET', '/overview'); paintOverview(); loadRows(); }
+})();
+</script>
+</body>
+</html>

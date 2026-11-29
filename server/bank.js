@@ -1,7 +1,6 @@
 // Question selection, multiple-choice building and fuzzy answer matching.
-const { categories, regions } = require('./questions');
-
-const byId = Object.fromEntries(categories.map((c) => [c.id, c]));
+const content = require('./content');
+const { regions, getCategory, allCategories } = content;
 
 const shuffle = (arr) => {
   const a = arr.slice();
@@ -82,18 +81,23 @@ const rnd = (n) => Math.floor(Math.random() * n);
 // A deck hands out a category's questions without repeats until it runs out.
 class Deck {
   constructor() { this.used = {}; }
-  draw(categoryId) {
-    const cat = byId[categoryId];
+  // `filter` drops questions this room may not use (e.g. media licensed for other regions).
+  // Returns null when nothing in the category passes it.
+  draw(categoryId, filter) {
+    const cat = getCategory(categoryId);
     if (!cat) throw new Error('unknown category ' + categoryId);
     let raw;
     if (cat.questions === 'generated') raw = mathQuestion();
     else {
+      // Track by question text so content edits don't shift indexes mid-game.
       const used = (this.used[categoryId] ||= new Set());
-      if (used.size >= cat.questions.length) used.clear();
-      const free = cat.questions.map((_, i) => i).filter((i) => !used.has(i));
-      const idx = free[rnd(free.length)];
-      used.add(idx);
-      raw = cat.questions[idx];
+      const key = (x) => x.id || x.q[0] + '|' + x.a[0];
+      const pool = filter ? cat.questions.filter(filter) : cat.questions;
+      if (!pool.length) return null;
+      let free = pool.filter((x) => !used.has(key(x)));
+      if (!free.length) { pool.forEach((x) => used.delete(key(x))); free = pool; }
+      raw = free[rnd(free.length)];
+      used.add(key(raw));
     }
     return buildQuestion(cat, raw);
   }
@@ -102,13 +106,14 @@ class Deck {
 function buildQuestion(cat, raw) {
   let wrong = raw.w;
   if (!wrong) {
-    const pool = cat.questions.filter((x) => x.a[0] !== raw.a[0]).map((x) => x.a);
-    wrong = shuffle(pool).slice(0, 3);
+    const others = cat.questions.filter((x) => x.a[0] !== raw.a[0]).map((x) => x.a);
+    wrong = shuffle(others).slice(0, 3);
   }
-  const choices = shuffle([raw.a, ...wrong.slice(0, 3)]);
+  const choices = shuffle([raw.a, ...shuffle(wrong).slice(0, 3)]);
   return {
     // public part, safe to send to clients
-    pub: { text: raw.q, img: raw.img || null, emoji: raw.emoji || null, choices },
+    pub: { text: raw.q, img: raw.img || null, emoji: raw.emoji || null, audio: raw.audio || null, clue: raw.clue || null, choices },
+    raw,
     // private part, stays on the server
     correctIndex: choices.indexOf(raw.a),
     accepted: [raw.a[0], raw.a[1], ...(raw.alt || [])],
@@ -119,10 +124,10 @@ function buildQuestion(cat, raw) {
 function catalog() {
   return {
     regions,
-    categories: categories.map(({ id, icon, type, name, region, questions }) => ({
+    categories: allCategories().filter((c) => c.questions === 'generated' || c.questions.length >= 4).map(({ id, icon, type, name, region, questions }) => ({
       id, icon, type, name, region, size: questions === 'generated' ? '∞' : questions.length,
     })),
   };
 }
 
-module.exports = { Deck, isMatch, normalize, catalog, byId, shuffle, regions };
+module.exports = { Deck, isMatch, normalize, catalog, getCategory, shuffle, regions };

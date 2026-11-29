@@ -2,7 +2,7 @@
 window.I18N = {
   en: {
     brand: 'Ardi',
-    tagline: 'Win the questions. Win the land.',
+    tagline: 'Every get-together deserves a game. Listen. Guess. Challenge.',
     yourName: 'Your name',
     namePh: 'e.g. Basha',
     create: 'Create a game',
@@ -104,7 +104,7 @@ window.I18N = {
   },
   ar: {
     brand: 'أرضي',
-    tagline: 'جاوب صح… وكبّر أرضك.',
+    tagline: 'كل قعدة إلها لعبة. اسمع. احزر. تحدّى.',
     yourName: 'اسمك',
     namePh: 'مثال: باشا',
     create: 'أنشئ لعبة',

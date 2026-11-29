@@ -25,7 +25,9 @@
     view: 'home',
     joinCode: (params.get('code') || '').toUpperCase(),
     peek: null,
-    create: { region: 'jo', maxPlayers: 6, clockSeconds: 45, answerMode: 'choices', uniqueCategories: true },
+    create: { mode: 'party', region: 'jo', maxPlayers: 6, clockSeconds: 45, answerMode: 'choices', uniqueCategories: true,
+      teams: 2, rounds: 12, categories: null },
+    board: (params.get('board') || '').toUpperCase() || null,
     duelKey: null,
     lastFlashAt: 0,
     spin: null,
@@ -86,6 +88,11 @@
 
   socket.on('connect', async () => {
     S.connected = true;
+    if (S.board) {
+      const res = await new Promise((r) => socket.emit('watch', { code: S.board }, r));
+      if (!res?.ok) { toast(t('err_nogame')); S.board = null; }
+      render(); return;
+    }
     if (S.session) {
       const res = await new Promise((r) => socket.emit('resume', S.session, r));
       if (!res?.ok) { S.session = null; store.del('session'); S.game = null; render(); }
@@ -144,14 +151,16 @@
     const focusKey = document.activeElement?.dataset?.key;
     if (!S.catalog) { app.innerHTML = topbar(); return; }
     const g = S.game;
+    if (g?.mode === 'party') { overlayRoot.innerHTML = ''; S.duelKey = null; window.ArdiParty.render(g); restoreFocus(focusKey); return; }
     if (!g) S.view === 'create' ? renderCreate() : renderHome();
     else if (g.phase === 'lobby') renderLobby(g);
     else if (g.phase === 'finished') renderFinished(g);
     else renderGame(g);
     renderDuel(g);
     if (g?.grid && g.phase !== 'duel-result') rememberOwners(g);
-    if (focusKey) $(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
+    restoreFocus(focusKey);
   }
+  function restoreFocus(key) { if (key) $(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true }); }
 
   function renderHome() {
     const peek = S.peek;
@@ -172,7 +181,7 @@
             <input type="text" id="code" data-key="code" class="code grow" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="${t('codePh')}" value="${esc(S.joinCode)}" />
             <button class="btn-primary" data-act="join" data-key="join">${t('join')}</button>
           </div>
-          ${peek ? `<p class="field-hint">${region(peek.region)?.flag || ''} ${esc(L(region(peek.region)?.name))} · ${peek.players}/${peek.maxPlayers}</p>` : ''}
+          ${peek ? `<p class="field-hint">${peek.mode === 'party' ? (peek.dj ? '🎤 ' + t('modeDj') : '🎧 ' + t('modeParty')) : `${region(peek.region)?.flag || ''} ${esc(L(region(peek.region)?.name))}`} · ${peek.players}/${peek.maxPlayers}</p>` : ''}
         </div>
         <div class="divider">${t('or')}</div>
         <button class="btn-block btn-lg" data-act="toCreate" data-key="toCreate">${t('create')}</button>
@@ -213,6 +222,15 @@
           <input type="text" id="name" data-key="name" maxlength="20" autocomplete="nickname" placeholder="${esc(t('namePh'))}" value="${esc(S.name)}" />
         </div>
         <div>
+          <label id="lbl-gm">${t('gameMode')}</label>
+          <div class="mode-grid" role="group" aria-labelledby="lbl-gm">
+            <button class="mode-card" data-act="gmode" data-m="party" data-key="gm-party" aria-pressed="${c.mode === 'party' && !c.dj}"><span class="mc-ico">🎧</span><span class="mc-nm">${t('modeParty')}</span><span class="mc-sub">${t('modePartySub')}</span></button>
+            <button class="mode-card" data-act="gmode" data-m="dj" data-key="gm-dj" aria-pressed="${c.mode === 'party' && !!c.dj}"><span class="mc-ico">🎤</span><span class="mc-nm">${t('modeDj')}</span><span class="mc-sub">${t('modeDjSub')}</span></button>
+            <button class="mode-card" data-act="gmode" data-m="floor" data-key="gm-floor" aria-pressed="${c.mode === 'floor'}"><span class="mc-ico">🗺️</span><span class="mc-nm">${t('modeFloor')}</span><span class="mc-sub">${t('modeFloorSub')}</span></button>
+          </div>
+        </div>
+        ${c.mode === 'party' ? window.ArdiParty.createFields(c) : `
+        <div>
           <label id="lbl-region">${t('region')}</label>
           <div class="chips" role="group" aria-labelledby="lbl-region">
             ${S.catalog.regions.map((r) => `<button class="chip" data-act="region" data-id="${r.id}" data-key="region-${r.id}" aria-pressed="${c.region === r.id}">${r.flag} ${esc(L(r.name))}</button>`).join('')}
@@ -238,19 +256,19 @@
             ${['choices', 'typed'].map((m) => `<button class="chip" data-act="mode" data-m="${m}" data-key="mode-${m}" aria-pressed="${c.answerMode === m}">${t(m)}</button>`).join('')}
           </div>
         </div>
-        <label class="switch"><span>${t('uniqueCats')}</span><input type="checkbox" id="unique" ${c.uniqueCategories ? 'checked' : ''} /></label>
+        <label class="switch"><span>${t('uniqueCats')}</span><input type="checkbox" id="unique" ${c.uniqueCategories ? 'checked' : ''} /></label>`}
       </div>
       <div class="sticky-cta"><button class="btn-primary btn-block btn-lg" data-act="create" data-key="create">${t('createGame')}</button></div>
     </div>`;
     $('#name').addEventListener('input', (e) => { S.name = e.target.value; store.set('name', S.name); });
-    $('#unique').addEventListener('change', (e) => { S.create.uniqueCategories = e.target.checked; });
+    $('#unique')?.addEventListener('change', (e) => { S.create.uniqueCategories = e.target.checked; });
   }
 
   function renderLobby(g) {
     const me = player(meId());
     const reg = region(g.region);
     const pack = S.catalog.categories.filter((c) => c.region === g.region);
-    const general = S.catalog.categories.filter((c) => c.region === null);
+    const general = S.catalog.categories.filter((c) => c.region === null && c.type !== 'audio' && c.type !== 'dj');
     const takenBy = (id) => g.players.find((p) => p.category === id && p.id !== meId());
     const catBtn = (c) => {
       const other = takenBy(c.id);
@@ -585,9 +603,16 @@
       case 'players': S.create.maxPlayers = Math.max(2, Math.min(16, S.create.maxPlayers + Number(el.dataset.d))); render(); break;
       case 'clock': S.create.clockSeconds = Number(el.dataset.s); render(); break;
       case 'mode': S.create.answerMode = el.dataset.m; render(); break;
+      case 'gmode': {
+        const m = el.dataset.m, dj = m === 'dj';
+        if (!!S.create.dj !== dj) { S.create.categories = null; S.create.answerMode = dj ? 'host' : 'choices'; }
+        S.create.mode = m === 'floor' ? 'floor' : 'party'; S.create.dj = dj;
+        if (m === 'floor' && S.create.answerMode === 'host') S.create.answerMode = 'choices';
+        render(); break;
+      }
       case 'create': {
         if (!S.name.trim()) { toast(t('err_name')); $('#name')?.focus(); return; }
-        const res = await emit('create', { name: S.name.trim(), region: S.create.region, settings: S.create });
+        const res = await emit('create', { mode: S.create.mode, name: S.name.trim(), region: S.create.region, settings: S.create });
         if (res.ok) saveSession(res);
         break;
       }
@@ -613,12 +638,16 @@
       case 'rematch': emit('rematch'); break;
       case 'leave':
         await emit('leave');
-        S.session = null; S.game = null; store.del('session'); S.view = 'home'; S.peek = null; S.joinCode = '';
+        S.session = null; S.game = null; S.board = null; store.del('session'); S.view = 'home'; S.peek = null; S.joinCode = '';
         history.replaceState(null, '', '/');
         render();
         break;
     }
   });
+
+  // Shared helpers for party.js
+  window.Ardi = { S, t, L, esc, emit, socket, toast, announce, topbar, reactBar, store, render, cat, player, meId, isHost,
+    serverRemaining, inviteUrl: () => `${location.origin}/?code=${S.game?.code}`, $ };
 
   // ---------- boot ----------
   fetch('/api/catalog').then((r) => r.json()).then((c) => {

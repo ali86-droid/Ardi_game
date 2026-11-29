@@ -82,6 +82,32 @@ If you leave out the wrong answers, three are drawn from the other answers in th
 
 The seed bank has about 270 questions plus unlimited Quick Math. A duel uses roughly 5 to 20 questions, so each category needs a few hundred before launch.
 
+## Game modes
+
+- **Listen & Guess (اسمع واحزر)**: party quiz for solo players or 2 to 4 teams. Phones are buzzers; open `/?board=CODE` on a TV or laptop for the shared screen (it plays the sound, phones stay quiet unless set to "On"). Sound rounds use progressive listening: 1s = 600, 3s = 400, 5s = 200, 10s = 100 points. Every 3 correct in a row adds a +100 streak bonus. A wrong answer locks out that player (or team) for the question.
+- **DJ Al-Shilla (DJ الشلة)**: the host's phone privately shows a song title and artist. The host hums it, or plays it from their own music app if they have the right to. Players buzz and answer out loud; the DJ taps Correct or Wrong. Ardi stores only titles and artist names and never plays the songs.
+- **Land Battle**: the original territory game.
+
+Accessibility: every sound question has a text clue, so players can switch on "Play without sound".
+
+## Content and copyright
+
+All bundled audio is original: synthesized by `tools/gen_audio.py` and `tools/gen_audio2.py` (needs numpy and ffmpeg). Melodies are public-domain compositions played by our own synth. Music trivia and DJ cards contain only song titles and artist names.
+
+The content studio is at `/admin.html`. It is off until you set `ADMIN_PASSWORD`. For each audio or image question it records source URL, owner, license type, commercial use, modification rights, attribution, allowed regions, expiry date, a private proof-of-permission file, music composition and recording rights, and an approval status.
+
+Rules the server enforces:
+- Media cannot be published until its copyright status is "approved".
+- Modified clips (reversed, mashups) need a license that allows modification.
+- CC BY assets need attribution text, which players see on the answer screen and the final screen.
+- Music needs both composition and sound-recording rights cleared.
+- Region-restricted assets only play in rooms set to an allowed region.
+- Expired assets are unpublished automatically (checked hourly and at start-up).
+
+**Storage:** studio content lives in `DATA_DIR` (default `./data`). Render's free disk is wiped on every deploy, so attach a persistent disk and set `DATA_DIR` to its mount path before adding real content.
+
+This is a product safeguard, not legal advice. Get a professional legal review before launching commercially.
+
 ## Settings you can change
 
 | Setting | Where | Default |
