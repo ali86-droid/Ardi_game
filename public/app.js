@@ -65,7 +65,7 @@
     if (!deadline || !S.game) return 0;
     return Math.max(0, deadline - S.game.serverNow - (Date.now() - S.receivedAt));
   };
-  const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="13" height="13" rx="3" fill="#E69F00"/><rect x="17" y="2" width="13" height="13" rx="3" fill="#56B4E9"/><rect x="2" y="17" width="13" height="13" rx="3" fill="#009E73"/><rect x="17" y="17" width="13" height="13" rx="3" fill="#E69F00"/></svg>`;
+  const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="13" height="13" rx="3" fill="#1F4BFF"/><rect x="17" y="2" width="13" height="13" rx="3" fill="#FFC83D"/><rect x="2" y="17" width="13" height="13" rx="3" fill="#19C2B0"/><rect x="17" y="17" width="13" height="13" rx="3" fill="#8B5CF6"/></svg>`;
 
   function topbar(extra = '') {
     return `<header class="topbar">
@@ -149,6 +149,7 @@
     else if (g.phase === 'finished') renderFinished(g);
     else renderGame(g);
     renderDuel(g);
+    if (g?.grid && g.phase !== 'duel-result') rememberOwners(g);
     if (focusKey) $(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
   }
 
@@ -156,7 +157,8 @@
     const peek = S.peek;
     app.innerHTML = `${topbar()}
     <div class="stack">
-      <div class="stack-sm">
+      <div class="hero">
+        <div class="hero-tiles" aria-hidden="true">${['#E69F00','#56B4E9','#009E73','#F0E442','#0072B2','#D55E00','#CC79A7','#56B4E9','#E69F00','#009E73','#CC79A7','#F0E442'].map((c, i) => `<span style="--c:${c};--i:${i}"></span>`).join('')}</div>
         <h1>${t('tagline')}</h1>
       </div>
       <div class="card stack">
@@ -323,21 +325,28 @@
         const owner = player(tile.owner);
         const c = cat(tile.category);
         const isTarget = clickable && targets.has(tile.idx);
+        const prev = S.prevOwners?.[tile.idx];
         const cls = ['tile',
           tile.home === tile.owner ? 'home' : '',
+          prev && prev !== tile.owner ? 'captured' : '',
+          !owner?.connected ? 'away' : '',
           g.phase === 'choosing' && tile.owner === g.challengerId ? 'challenger' : '',
           isTarget ? 'target' : '',
           tile.idx === duelTile ? 'dueling' : '',
         ].join(' ');
         const label = `${owner?.name}, ${L(c?.name)}`;
-        return `<button class="${cls}" style="background:${owner?.color}" data-owner="${tile.owner}" data-key="tile-${tile.idx}"
+        return `<button class="${cls}" style="--c:${owner?.color};--i:${tile.idx}" data-owner="${tile.owner}" data-key="tile-${tile.idx}"
           ${isTarget ? `data-act="attack" data-idx="${tile.idx}"` : 'tabindex="-1" aria-disabled="true"'} aria-label="${esc(label)}">
+          <span class="t-cat">${esc(L(c?.name) || '')}</span>
           <span class="t-ico" aria-hidden="true">${c?.icon || ''}</span>
-          <span class="t-name">${esc(owner?.name || '')}</span>
+          <span class="t-owner"><span class="token" aria-hidden="true">${esc(initial(owner?.name))}</span><span class="t-name">${esc(owner?.name || '')}</span></span>
         </button>`;
       }).join('')}
     </div>`;
   }
+
+  const initial = (name) => [...String(name || '?').trim()][0] || '?';
+  function rememberOwners(g) { S.prevOwners = g.grid ? g.grid.tiles.map((x) => x && x.owner) : null; }
 
   function legendHTML(g) {
     const count = (id) => g.grid.tiles.filter((x) => x && x.owner === id).length;
@@ -404,12 +413,19 @@
       S.renderedQ = null;
       overlayRoot.innerHTML = `<div class="overlay" role="dialog" aria-modal="true" aria-label="${esc(A.name)} ${t('vs')} ${esc(D.name)}">
         <div class="overlay-inner">
-          <div class="clocks">
-            <div class="clock" data-pid="${A.id}"><div class="who"><span class="dot" style="background:${A.color}"></span><span>${esc(A.name)}</span></div><div class="time">--</div></div>
-            <div class="vs">${t('vs')}</div>
-            <div class="clock" data-pid="${D.id}"><div class="who"><span class="dot" style="background:${D.color}"></span><span>${esc(D.name)}</span></div><div class="time">--</div></div>
+          <div class="vs-intro" id="vsintro" aria-hidden="true">
+            <div class="vs-half vs-a"><span class="vs-role">${t('challenger')}</span><span class="vs-name">${esc(A.name)}</span></div>
+            <div class="vs-half vs-d"><span class="vs-role">${t('defender')}</span><span class="vs-name">${esc(D.name)}</span></div>
+            <div class="vs-word">VS</div>
+            <div class="vs-cat"><span>${c?.icon}</span> ${esc(L(c?.name))}</div>
+            <div class="vs-count" id="cd">3</div>
           </div>
-          <p class="center muted">${t('category')}: <strong>${c?.icon} ${esc(L(c?.name))}</strong></p>
+          <div class="split">
+            <div class="clock side-a" data-pid="${A.id}"><span class="role">${t('challenger')}</span><div class="time">--</div><div class="who"><span class="token" style="--c:${A.color}">${esc(initial(A.name))}</span><span>${esc(A.name)}</span></div></div>
+            <div class="clock side-d" data-pid="${D.id}"><span class="role">${t('defender')}</span><div class="time">--</div><div class="who"><span class="token" style="--c:${D.color}">${esc(initial(D.name))}</span><span>${esc(D.name)}</span></div></div>
+            <div class="vs-badge" aria-hidden="true">VS</div>
+          </div>
+          <div class="cat-banner"><span aria-hidden="true">${c?.icon}</span> ${esc(L(c?.name))}</div>
           <div class="turn-banner" id="turn"></div>
           <div class="card q-card" id="qcard"></div>
           <div id="answers"></div>
@@ -455,6 +471,8 @@
     if (!(g.phase === 'duel' && d.pause)) delete turn.dataset.paused;
     turn.hidden = !turn.textContent;
 
+    const intro = $('#vsintro');
+    intro.classList.toggle('show', g.phase === 'duel-ready');
     const qcard = $('#qcard');
     const answers = $('#answers');
     const typed = $('#typed');
@@ -463,7 +481,7 @@
     if (S.renderedQ !== qKey) {
       S.renderedQ = qKey;
       if (g.phase === 'duel-ready') {
-        qcard.innerHTML = `<div class="countdown" id="cd">3</div>`;
+        qcard.innerHTML = '';
       } else if (g.phase === 'duel' && d.question) {
         const q = d.question;
         qcard.innerHTML = `${q.img ? `<div class="q-media"><img src="${esc(q.img)}" alt="" /></div>` : ''}
@@ -507,7 +525,7 @@
     if (f && f.at !== S.lastFlashAt) {
       S.lastFlashAt = f.at;
       const who = player(f.by)?.name || '';
-      if (f.kind === 'correct') { flash.className = 'flash good'; flash.textContent = `✓ ${who}: ${L(f.answer)}`; }
+      if (f.kind === 'correct') { qcard.classList.remove('burst'); void qcard.offsetWidth; qcard.classList.add('burst'); flash.className = 'flash good'; flash.textContent = `✓ ${who}: ${L(f.answer)}`; }
       else if (f.kind === 'wrong') { flash.className = 'flash bad'; flash.textContent = `✗ ${who}${f.guess ? `: "${f.guess}"` : ''}`; }
       else if (f.kind === 'skip') { flash.className = 'flash bad'; flash.textContent = `${who} · ${t('skipped', { a: L(f.answer) })}`; }
       clearTimeout(S.flashTimer);
@@ -584,7 +602,9 @@
       case 'attack': emit('attack', { tileIdx: Number(el.dataset.idx) }); break;
       case 'pass': emit('pass'); break;
       case 'choice': {
+        el.classList.add('locked');
         const res = await emit('answer', { choice: Number(el.dataset.i) });
+        el.classList.remove('locked');
         if (res.ok && !res.correct) navigator.vibrate?.([30, 40, 30]);
         break;
       }
